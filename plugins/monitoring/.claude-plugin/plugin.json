@@ -1,0 +1,9 @@
+{
+  "name": "monitoring",
+  "description": "Grafana alert polling and read-only investigation skills",
+  "version": "1.0.0",
+  "author": {
+    "name": "Crong"
+  },
+  "skills": "./skills/"
+}
