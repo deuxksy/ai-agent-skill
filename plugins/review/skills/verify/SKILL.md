@@ -1,6 +1,6 @@
 ---
 name: verify
-description: "runtime-neutral 교차검증. Claude Code, Codex, Antigravity(agy) 중 실행 주체를 선택하고 Codex/agy reviewer를 조합해 spec/plan·코드를 격리 snapshot에서 검증. 보안(redaction·무결성)은 skill이 담당. /review:verify [대상]"
+description: "runtime-neutral 교차검증. Claude Code, Codex, Antigravity(agy) 중 실행 주체를 선택하고 Claude Code/Codex/agy reviewer를 조합해 spec/plan·코드를 격리 snapshot에서 검증. 보안(redaction·무결성)은 skill이 담당. /review:verify [대상]"
 ---
 
 # Verify
@@ -15,10 +15,10 @@ spec/plan·코드를 runtime-neutral 방식으로 교차검증. **skill은 신�
 /review:verify docs/specs/xxx.md        → spec/plan 문서 검증 (항상 2-Way)
 /review:verify <path> --runner codex    → Codex에서 실행 가능한 경로로 검증
 /review:verify <path> --runner agy      → Antigravity에서 실행 가능한 경로로 검증
-/review:verify <path> --runner codex --reviewers agy
-                                           → Codex 사용 중 필수 agy CLI 검증
-/review:verify <path> --runner agy --reviewers codex
-                                           → Antigravity 사용 중 필수 Codex 검증
+/review:verify <path> --runner codex --reviewers claude,agy
+                                           → Codex 사용 중 필수 Claude Code 및 agy CLI 검증
+/review:verify <path> --runner agy --reviewers codex,claude
+                                           → Antigravity 사용 중 필수 Codex 및 Claude Code 검증
 ```
 
 자동 트리거: 사용자 명시적 입력에서 "검증", "verify", "리뷰해줘" + 검증 대상 감지 시 호출.
@@ -44,6 +44,7 @@ graph TD
     RN -->|Codex| CX[codex exec]
     RN -->|Antigravity| AG[agy -p]
     RN -->|reviewer fanout| RV[Reviewer Providers]
+    RV --> CLR[Claude Code reviewer]
     RV --> CXR[Codex reviewer]
     RV --> AGR[Antigravity reviewer]
     CXR -->|독립 결과| RN
@@ -59,15 +60,15 @@ graph TD
 | **skill** `verify` | 진입점 + **보안 책임**(snapshot/redaction/무결성 감시) + 판사(취합). runtime-neutral 계약 정의 | `skills/verify/SKILL.md` |
 | **runner adapter** | Claude Code/Codex/Antigravity 중 현재 실행 환경에 맞춰 reviewer fanout 수행 | skill 본문 계약 |
 | **subagent** `verify` | Claude Code runner adapter. 격리 snapshot에서 순수 검증만 수행. 보안 결정권 없음 | `agents/verify.md` |
-| **reviewer provider** | Codex, Antigravity 등 독립 검증 결과 생산 | CLI |
+| **reviewer provider** | Claude Code, Codex, Antigravity가 독립 검증 결과 생산 | CLI |
 
 ## 실행 주체와 reviewer 분리
 
 | 축 | 값 | 의미 |
 | :--- | :--- | :--- |
 | `runner` | `auto` \| `claude` \| `codex` \| `agy` | snapshot 이후 fanout을 실제로 실행하는 주체. 기본 `auto` |
-| `reviewers` | `codex`, `agy` 조합 | 독립 검증 결과를 내는 provider |
-| `model_profile` | provider별 모델 지정 | `codex:gpt-6-astra`, `codex:gpt-5.6-sol`, `codex:gpt-5.6-terra`, `codex:gpt-5.6-luna`, `agy:gemini-3.8-flash` |
+| `reviewers` | `claude`, `codex`, `agy` 조합 | 독립 검증 결과를 내는 provider |
+| `model_profile` | Codex·Antigravity 모델 지정 | `codex:gpt-6.2-sol`, `agy:gemini-4-neon-medium` |
 
 `runner`는 orchestration 위치만 바꾼다. 보안 책임(snapshot/redaction/integrity)은 항상 skill이 먼저 수행하고, reviewer는 격리 복사본만 본다.
 
@@ -76,9 +77,9 @@ graph TD
 | runner | 사용 조건 | 실행 방식 |
 | :--- | :--- | :--- |
 | `auto` | 기본값 | 현재 host가 제공하는 가장 안전한 runner 선택. Claude Code면 subagent, Codex면 local fanout, agy면 `agy -p` |
-| `claude` | Claude Code plugin/subagent 사용 가능 | `Agent(subagent_type: "verify")`로 fanout. 필수 reviewer는 `codex,agy` |
-| `codex` | Codex 세션 또는 `codex exec` 사용 가능 | Codex가 runner가 되고 `agy CLI`를 필수 reviewer로 호출 |
-| `agy` | Antigravity CLI 사용 가능 | Antigravity가 runner가 되고 `codex` reviewer를 필수 호출. Codex 검증은 `codex exec` CLI |
+| `claude` | Claude Code plugin/subagent 사용 가능 | `Agent(subagent_type: "review:verify")`로 fanout. 필수 reviewer는 `codex,agy` |
+| `codex` | Codex 세션 또는 `codex exec` 사용 가능 | Codex가 runner가 되고 Claude Code와 agy CLI를 필수 reviewer로 호출 |
+| `agy` | Antigravity CLI 사용 가능 | Antigravity가 Codex와 Claude Code reviewer를 각각 호출 |
 
 ### Claude Runner 정책
 
@@ -93,64 +94,41 @@ Claude runner에서 사용자가 `--reviewers codex`처럼 일부만 지정해�
 
 ### Codex Runner 정책
 
-사용자가 Codex를 사용 중이면 `runner=codex`로 간주한다. 이때 검증은 자기검증만으로 끝내지 않고 외부 reviewer를 반드시 붙인다.
+Codex에서 실행하면 Claude Code와 Antigravity가 각각 같은 정제 입력을 독립 검토한다. 모든 티어에서 두 reviewer를 호출하며 하나라도 실패하거나 결과가 누락되면 Verdict는 INCOMPLETE다. 일부 reviewer만 지정해도 필수 조합을 보강한다.
 
-| 구분 | reviewer | 실행 경로 | 정책 |
-| :--- | :--- | :--- | :--- |
-| 필수 | `agy` | `agy -p` CLI | 생략 불가 |
+격리 디렉터리를 실제 작업 디렉터리로 지정한다. Claude Code에는 정제된 검증 프롬프트와 검토할 내용을 표준 입력으로 전달한다.
 
-Codex runner에서 사용자가 `--reviewers codex`만 지정해도 `agy`를 자동 보강한다. 단, Codex 사용 중 최소 검증 경로는 **`agy CLI` 필수**이다.
+| 필수 reviewer | 실행 경로 |
+| :--- | :--- |
+| `claude` | `claude -p --model opus --output-format json --tools "" --no-session-persistence` |
+| `agy` | `agy -p` |
 
 ### Antigravity Runner 정책
 
-사용자가 Antigravity CLI를 사용 중이면 `runner=agy`로 간주한다. 이때 검증은 Antigravity 자기검증만으로 끝내지 않고 Codex reviewer를 반드시 붙인다.
+사용자가 Antigravity CLI를 사용 중이면 `runner=agy`로 간주한다. 모든 티어에서 Codex와 Claude Code가 같은 정제 입력을 독립 검토한다.
 
 | 구분 | reviewer | 실행 경로 | 정책 |
 | :--- | :--- | :--- | :--- |
 | 필수 | `codex` | `codex exec --sandbox read-only` | 생략 불가 |
+| 필수 | `claude` | `claude -p --model opus --output-format json --tools "" --no-session-persistence` (정제 입력을 stdin으로 전달) | 생략 불가 |
 
-Antigravity runner에서 사용자가 `--reviewers agy`만 지정해도 `codex`를 자동 보강한다. 최소 검증 경로는 **`codex` 필수**이고, Codex 검증은 **`codex exec` CLI**다.
+일부 reviewer만 지정해도 두 reviewer를 모두 호출한다. 하나라도 실패하거나 결과가 누락되면 Verdict는 INCOMPLETE다.
 
 ### Reviewer Provider
 
 | reviewer | 기본 호출 | 모델 선택 |
 | :--- | :--- | :--- |
+| `claude` | `claude -p --model opus` | Claude Code의 `opus` 별칭 |
 | `codex` | `codex exec` | `provider_config.codex_model` |
 | `agy` | `agy -p` | `provider_config.agy_model` |
 
-### Codex 모델 선택
+### 모델 선택
 
-| 모델 | 선택 상황 | 피할 상황 |
-| :--- | :--- | :--- |
-| `gpt-6-astra` | 기본값. high-risk code review, architecture, 보안/권한 경계, 충돌 resolution, 최종 verdict처럼 reasoning 품질이 중요한 검증 | 단순 typo/doc 변경, 빠른 존재 확인 |
-| `gpt-5.6-sol` | 레거시 플래그싱 fallback. gpt-6-astra 사용 불가 시 | gpt-6-astra 사용 가능 시 |
-| `gpt-5.6-terra` | 공식 docs/reference 확인, dependency/API 동작 검증, 외부 근거 기반 비교처럼 research 성격이 강한 검증 | 순수 local diff patch review만 필요한 경우 |
-| `gpt-5.6-luna` | 빠른 triage, small diff sanity check, 파일/심볼 mapping, 저위험 문서 변경 검증 | security/auth/data migration, 복잡한 cross-file reasoning |
-
-기본 선택:
-
-1. 불확실하면 `codex:gpt-6-astra`.
-2. gpt-6-astra 실패 시 레거시 `codex:gpt-5.6-sol`로 fallback한다.
-3. 외부 문서·API·dependency 근거가 핵심이면 `codex:gpt-5.6-terra`.
-4. 빠른 저위험 확인이면 `codex:gpt-5.6-luna`.
-5. blocker 여부나 reviewer 간 충돌 판단은 `gpt-6-astra`로 승격한다.
-
-### Antigravity 모델 선택
-
-| 모델 | 선택 상황 | 피할 상황 |
-| :--- | :--- | :--- |
-| `gemini-3.8-flash` | 기본 fast lane. low/medium-risk diff, 실행 계획 sanity check, agent workflow 빠른 검토, Codex runner의 필수 외부검증을 낮은 latency로 붙일 때 | high-risk security/auth/data migration, 복잡한 architecture verdict |
-| `gemini-3.1-pro` | high-risk design/code review, multi-file consistency, 긴 계획 검증, Flash 결과가 애매하거나 Codex와 충돌할 때 | 단순 small diff 검증 |
-
-기본 선택:
-
-1. Codex runner의 필수 `agy` reviewer는 기본 `agy:gemini-3.8-flash`.
-2. 보안/권한/데이터/배포 영향이 있거나 reviewer 충돌이 있으면 `agy:gemini-3.1-pro`로 승격한다.
-3. latency가 더 중요하고 변경이 저위험이면 `gemini-3.8-flash`를 유지한다.
+Codex는 기본 `gpt-6.2-sol`, Antigravity는 기본 `gemini-4-neon-medium`을 사용한다. Codex와 Antigravity에 명시적인 모델 요청이 있으면 해당 provider의 모델 목록에서 ID를 확인하고 기본값을 대체한다. Codex는 `codex exec --model`, Antigravity는 `agy -p --model`에 선택한 ID를 전달한다. Claude Code 검토자는 항상 `--model opus --output-format json`으로 호출하고 Claude runner 어댑터는 `model: opus`를 유지한다. 검토자 JSON의 `modelUsage`에서 Opus 사용을 확인한 뒤 `result`를 취합한다. 모델 정보가 없거나 Opus 이외의 모델이 포함되면 해당 검토를 실패로 기록하고 INCOMPLETE로 종료한다.
 
 ## 외부 전송 동의
 
-**최초 1회** 외부 provider(Codex/Antigravity) 전송 동의 필요.
+**최초 1회** 현재 runner의 두 외부 provider에 대한 전송 동의 필요.
 
 | 방식 | 설명 |
 | :--- | :--- |
@@ -289,17 +267,17 @@ subagent: verify (namespace review:verify, Claude runner에서만 사용)
   - tier: light | standard | high (코드만)
   - acceptance_criteria: 선택
   - runner: auto | claude | codex | agy
-  - reviewers: codex,agy 조합. runner=claude에서는 codex,agy 필수. runner=codex에서는 agy 필수. runner=agy에서는 codex 필수
+  - reviewers: runner별 필수 조합. runner=claude에서는 codex,agy 필수. runner=codex에서는 claude,agy 필수. runner=agy에서는 codex,claude 필수
   - provider_config: Codex model/sandbox, Antigravity 모델
 반환: runner 최종 메시지 = Verification Report
-미발견 처리: Claude subagent discovery 실패 시 runner를 codex 또는 agy로 fallback. fallback 불가 시 에러 리포트 출력 후 종료
+미발견 처리: Claude 어댑터 발견 실패 시 아래 Discovery 실패 처리를 따른다.
 ```
 
 ### Claude runner 호출 예시
 
 ```
 Agent(
-  subagent_type: "verify",
+  subagent_type: "review:verify",
   description: "교차검증 (격리 snapshot)",
   prompt: """
 isolated_cwd: /tmp/verify-isolated-aB3xY
@@ -312,9 +290,9 @@ acceptance_criteria: (선택) "모든 섹션이 구현 가능한 단위로 분�
 runner: claude
 reviewers: codex,agy
 provider_config:
-  codex_model: gpt-6-astra
+  codex_model: gpt-6.2-sol
   codex_sandbox: read-only
-  agy_model: gemini-3.8-flash
+  agy_model: gemini-4-neon-medium
 
 격리 복사본으로 reviewer fanout 검증 후 Verification Report 반환.
   """
@@ -329,22 +307,24 @@ target_kind: spec-plan
 target_files:
   - docs/spec.md
 runner: codex
-reviewers: agy
+reviewers: claude,agy
 provider_config:
-  agy_model: gemini-3.8-flash
+  agy_model: gemini-4-neon-medium
 
-현재 Codex 세션이 runner로서 agy CLI reviewer를 fanout batch에서 독립 호출하고 join 후 Verification Report를 반환한다.
+현재 Codex 세션이 runner로서 Claude Code와 agy CLI reviewer를 fanout batch에서 독립 호출하고 join 후 Verification Report를 반환한다.
 ```
 
 ### Antigravity runner 예시
 
 ```text
-agy -p "<검증 프롬프트>" <격리dir>
+runner: agy
+reviewers: codex,claude
+isolated_cwd: /tmp/verify-isolated-aB3xY
 ```
 
 ### Discovery 실패 처리
 
-Claude runner에서 subagent `verify`가 발견되지 않으면 `runner=codex` 또는 `runner=agy` fallback을 시도한다. fallback 불가 시 에러 리포트 출력 후 종료한다.
+Claude 어댑터를 발견하지 못하면 INCOMPLETE로 종료하고 설치 상태를 보고한다.
 
 ```text
 [ERROR] verify subagent discovery 실패
@@ -363,11 +343,11 @@ runner 반환 후, **모든 child process 종료를 확인한 뒤** 원본 무�
 # 주 게이트: runner dispatch는 동기식 — runner 및 하위 reviewer 호출이 완전히 종료된 후에만 반환.
 # 아래 폴링은 timeout으로 잔존할 수 있는 고아 프로세스 정리 대기 (벨트 서스펜더스)
 for i in $(seq 1 60); do
-  pgrep -f 'codex exec|agy -p' >/dev/null 2>&1 || break
+  pgrep -f 'codex exec|agy -p|claude -p' >/dev/null 2>&1 || break
   sleep 1
 done
 # 잔존 시 경고 후에도 무결성 검증 진행 (잔존 = timeout 프로세스)
-pgrep -f 'codex exec|agy -p' >/dev/null 2>&1 && echo "WARNING: 외부 검증 프로세스 잔존 가능"
+pgrep -f 'codex exec|agy -p|claude -p' >/dev/null 2>&1 && echo "WARNING: 외부 검증 프로세스 잔존 가능"
 
 # 2. 전 workspace 무결성 재측정 (검증 전과 동일 항목)
 INTEGRITY_TRACKED_POST=$(mktemp /tmp/verify-integrity-tracked-post-XXXXXX.txt)
@@ -408,7 +388,7 @@ runner의 Verification Report + skill의 Integrity 보고를 통합 표시.
 **Target**: spec-plan | code
 **Tier**: light | standard | high
 **Runner**: auto | claude | codex | agy
-**Routes used**: Codex(codex exec | failed), Antigravity(agy | failed)
+**Routes used**: <필수 reviewer 1 및 성공/실패>, <필수 reviewer 2 및 성공/실패>
 
 ### Integrity (skill)
 **Consent**: GRANTED | DENIED
@@ -416,13 +396,13 @@ runner의 Verification Report + skill의 Integrity 보고를 통합 표시.
 **Integrity**: VERIFIED | TAMPER-DETECTED
 
 ### Findings (runner, 출처 표기)
-- [Blocker] 즉시 수정 필요 — 근거(file:line/인용) — 출처: Codex | Antigravity | multiple
+- [Blocker] 즉시 수정 필요 — 근거(file:line/인용) — 출처: Claude Code | Codex | Antigravity | multiple
 - [Risk] 수정 권장 — 근거 — 출처
 - [Assumption] 검증된 가정 — 출처
 - [Test] 제안 테스트 — 출처
 
 ### Cross-Check (2-Way 이상)
-| 항목 | Codex | Antigravity | 일치여부 | 충돌해결 |
+| 항목 | <필수 reviewer 1> | <필수 reviewer 2> | 일치여부 | 충돌해결 |
 | :--- | :--- | :--- | :--- | :--- |
 
 ### Recommendation
@@ -459,10 +439,10 @@ rm -f /tmp/integrity-*-*.txt /tmp/verify-isolated-* 2>/dev/null
 
 | 대상 | 조건 | 라우팅 | 종료 조건 |
 | :--- | :--- | :--- | :--- |
-| spec/plan | (항상) | 기본 `codex,agy` **2-Way**. Claude runner는 `codex,agy` 필수, Codex runner는 `agy` 필수, Antigravity runner는 `codex` 필수 | 요구 reviewer blocker 0, 충돌 해결 |
-| 코드 | 경량 | Claude runner는 `codex,agy` 필수. Codex runner는 `agy` 필수. Antigravity runner는 `codex` 필수. 그 외 runner는 티어 기본값 적용 | blocker 0 |
-| 코드 | 표준 | Claude runner는 `codex,agy` 필수. Codex runner는 `agy` 필수. Antigravity runner는 `codex` 필수. 그 외 runner는 티어 기본값 적용 | blocker 0, non-blocker 확인 |
-| 코드 | 고위험 | 기본 `codex,agy` **2-Way**. Codex runner는 `agy` 필수, Antigravity runner는 `codex` 필수 | 요구 reviewer blocker 0, 충돌 해결 |
+| spec/plan | (항상) | runner별 **2-Way**. Claude runner는 `codex,agy` 필수, Codex runner는 `claude,agy` 필수, Antigravity runner는 `codex,claude` 필수 | 요구 reviewer blocker 0, 충돌 해결 |
+| 코드 | 경량 | Claude runner는 `codex,agy` 필수. Codex runner는 `claude,agy` 필수. Antigravity runner는 `codex,claude` 필수. 그 외 runner는 티어 기본값 적용 | blocker 0 |
+| 코드 | 표준 | Claude runner는 `codex,agy` 필수. Codex runner는 `claude,agy` 필수. Antigravity runner는 `codex,claude` 필수. 그 외 runner는 티어 기본값 적용 | blocker 0, non-blocker 확인 |
+| 코드 | 고위험 | runner별 **2-Way**. Codex runner는 `claude,agy` 필수, Antigravity runner는 `codex,claude` 필수 | 요구 reviewer blocker 0, 충돌 해결 |
 
 티어 판정: **고위험 승격조건 최우선** (인증/권한/비밀값/네트워크 경계 변경, 데이터 모델/마이그레이션, 배포 파이프라인, public API 호환성, 대규모 삭제/리팩토링 100줄+, 롤백 어려운 변경). 설정/minor도 보안·호환성 영향 시 고위험.
 
@@ -476,11 +456,11 @@ rm -f /tmp/integrity-*-*.txt /tmp/verify-isolated-* 2>/dev/null
 - **TOCTOU 방지**: 모든 child process 종료 확인 후 무결성 사후 검증. timeout 잔존 process의 사후 쓰기 차단
 - **Codex workspace-write 금지**: 모든 Codex 경로 `codex exec --sandbox read-only`, `cwd`=격리 dir (workspace-write 절대 금지)
 - **Claude runner 필수 2-Way**: Claude Code 사용 중에는 `codex exec` + `agy CLI` 검증을 반드시 수행
-- **Codex runner 필수 외부검증**: Codex 사용 중에는 `agy CLI` 검증을 반드시 수행
-- **Antigravity runner 필수 외부검증**: Antigravity CLI 사용 중에는 `codex` 검증을 반드시 수행. Codex 경로는 `codex exec` CLI
+- **Codex runner 필수 외부검증**: Codex 사용 중에는 `claude -p --model opus`와 `agy -p` 검증을 반드시 수행
+- **Antigravity runner 필수 외부검증**: Antigravity CLI 사용 중에는 `codex exec`와 `claude -p --model opus` 검증을 반드시 수행
 - **fail-closed 판정**: APPROVE는 (요구된 reviewer 성공) + blocker 0 + Integrity VERIFIED + Consent OK. timeout/빈 응답/요구 reviewer 실패/무결성 변경 → INCOMPLETE (CI/merge에서 FAIL 동급 차단)
-- **spec/plan 항상 2-Way**: 티어 무관 최소 2개 reviewer로 검증. 기본은 `codex,agy`
+- **spec/plan 항상 2-Way**: 티어 무관 최소 2개 reviewer로 검증. runner별 필수 조합을 적용한다
 - **외부 전송 동의 최초 1회**: 미동의 시 수동 검증 안내. 동의는 세션 또는 project-level
 - **무한 루프 방지**: 자기 출력/실행 중 재트리거 금지 (제외 필터). rules 트리거는 최소 규칙만 잔류
 - **격리 dir 정리**: 결과 표시 후 격리 tmp directory 및 무결성 측정 파일 삭제 (민감 정보 잔류 방지)
-- **한국어 리포트**: 결과는 항상 한국어로 출력. finding은 provider/model 출처(Codex | Antigravity | multiple) 표기
+- **한국어 리포트**: 결과는 항상 한국어로 출력. finding은 provider/model 출처(Claude Code | Codex | Antigravity | multiple) 표기

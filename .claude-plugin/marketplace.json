@@ -57,7 +57,7 @@
       "name": "review",
       "source": "./plugins/review",
       "description": "Runtime-neutral cross verification of spec/plan documents and code changes",
-      "version": "2.1.0"
+      "version": "2.2.0"
     },
     {
       "name": "dev",
