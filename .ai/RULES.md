@@ -6,7 +6,7 @@ This document serves as the Single Source of Truth (SSoT) for all runtime AI age
 
 - **Project**: `zzizily` — Personal automation AI Agent Skill marketplace providing domain plugins (등록 현황은 `.claude-plugin/marketplace.json` 기준).
 - **Repository**: `deuxksy/ai-agent-skill`
-- **Plugin Versions**: independent per-plugin SemVer (v2.0.0 epoch; latecomer plugins `kisa`, `email` start at 1.x). Source of Truth: `.claude-plugin/marketplace.json` (marketplace-registered plugins only)
+- **Plugin Versions**: independent per-plugin SemVer (v2.0.0 epoch; latecomer plugins `kisa`, `email`, `monitoring` start at 1.x). Source of Truth: `.claude-plugin/marketplace.json` (marketplace-registered plugins only)
 - **Author**: Crong (kyolim)
 
 ## Versioning & Commit Convention
@@ -42,3 +42,4 @@ This document serves as the Single Source of Truth (SSoT) for all runtime AI age
 7. **메일 수신·조회·발송** → `email`
 8. **세션/작업 보존** → `sessions`
 9. **부하 테스트/JMeter 실행** → `jmeter`
+10. **모니터링 알림 조회·읽기 전용 조사** → `monitoring`
