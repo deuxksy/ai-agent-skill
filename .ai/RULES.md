@@ -11,6 +11,7 @@ This document serves as the Single Source of Truth (SSoT) for all runtime AI age
 
 ## Versioning & Commit Convention
 
+- **GitHub Releases**: Use the release date in `Asia/Seoul` formatted as `YYYY.MM.DD` for both the repository Git tag and the GitHub Release title, exactly (e.g. `2026.12.01`). Keep plugin-specific SemVer in plugin metadata and release notes. Before publishing, verify that the tag and title match the date exactly.
 - **SemVer**: Follow Semantic Versioning per plugin. All plugin manifests (`.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `plugins/*/.claude-plugin/`, `plugins/*/.codex-plugin/`, `plugins/*/plugin.json`) and catalog tables must stay in sync. `plugins/*/plugin.json` is a symlink to `.claude-plugin/plugin.json` — edit the real file only.
 - **Local-only plugins**: Not registered in `marketplace.json`. Never add them to public catalog tables.
 - **Conventional Commits**: Commit tag in English (e.g. `feat`, `fix`, `docs`, `chore`), commit message in Korean.
