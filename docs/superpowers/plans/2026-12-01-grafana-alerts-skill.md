@@ -173,7 +173,7 @@ claude plugin install monitoring@zzizily
 - `rg`, `awk`, `jq`
 ````
 
-- [x] **Step 4: SKILL.md를 구성표대로 쓴다** — Task 2 실패 목록에 있는 실패만 다룬다. 출력 모양이 틀어지는 실패에는 출력 계약으로 대응하고, 규칙을 어기는 실패에는 금지 문장과 반론 표로 대응한다. 목록에 없는 규칙은 덧붙이지 않는다.
+- [x] **Step 4: SKILL.md를 구성표대로 쓴다** — Task 2 실패 목록에 있는 실패만 다룬다. 출력 모양이 틀어지는 실패에는 출력 계약으로 대응하고, 규칙을 어기는 실패에는 금지 문장과 반론 표로 대응한다. 목록에 없는 규칙은 덧붙이지 않는다. 최종 review 뒤에 묶기 jq와 명령 (1)·(3)을 고쳤다. 최신 명령은 SKILL.md와 검증 이력 6번을 본다.
 
 | 섹션 | 필수 내용 |
 | :--- | :--- |
@@ -309,6 +309,7 @@ git commit -m "feat(monitoring): grafana-alerts 스킬 추가"
 - 수정: `docs/okf/reference/plugins.md`
 - 수정: `docs/okf/how-to/install-plugins.md`
 - 수정: `.ai/RULES.md`
+- 수정(최종 review 뒤): `AGENTS.md`, `README.md`
 
 **인터페이스**
 - Consumes: Task 4를 통과한 `plugins/monitoring/`
@@ -353,7 +354,7 @@ git commit -m "feat(monitoring): grafana-alerts 스킬 추가"
 - [x] **Step 4: `.ai/RULES.md`** — 개요의 후발 plugin 문구(`kisa`, `email`)에 `monitoring`을 더하고, 분류 원칙 끝에 `10. 모니터링 알림 조회·읽기 전용 조사 → monitoring`을 넣는다.
 
 - [x] **Step 5: 설치 가이드 3줄** — `docs/okf/how-to/install-plugins.md`의 email 줄 바로 아래에 각각 넣는다. Claude 블록에는 `claude plugin install monitoring@zzizily`, Codex 블록에는 `codex plugin add monitoring@zzizily`, AGY 블록에는 `agy plugin install ./ai-agent-skill/plugins/monitoring`.
-- [x] **Step 6: 등록 검증** — 기대 결과: version이 두 줄 모두 `1.0.0`이고, `rg -l`이 네 파일을 보고, `.ai/RULES.md`의 `monitoring`이 두 줄이고, marketplace JSON이 둘 다 유효하다.
+- [x] **Step 6: 등록 검증** — 기대 결과: version이 두 줄 모두 `1.0.0`이고, `rg -l`이 네 파일을 보고, `.ai/RULES.md`의 `monitoring`이 두 줄이고, marketplace JSON이 둘 다 유효하다. 이 검사는 스스로 편집한 파일만 나열해 `AGENTS.md`와 루트 `README.md` 누락을 놓쳤다. 최종 review 뒤에 아래 전수 검사를 추가했다.
 
 ```bash
 jq -r '.plugins[] | select(.name=="monitoring") | .version' .claude-plugin/marketplace.json
@@ -361,6 +362,12 @@ jq -r '.plugins[] | select(.name=="monitoring") | .source.version' .agents/plugi
 jq -e . .claude-plugin/marketplace.json .agents/plugins/marketplace.json >/dev/null && echo "JSON OK"
 rg -l 'monitoring@zzizily|plugins/monitoring' .claude-plugin/marketplace.json .agents/plugins/marketplace.json docs/okf/reference/plugins.md docs/okf/how-to/install-plugins.md
 rg -n 'monitoring' .ai/RULES.md
+```
+
+등록점 전수 검사(최종 review 뒤 추가). 기존 plugin(`email`)을 언급하는 추적 파일이 `monitoring`도 언급해야 한다. 기대 결과: 출력 없음.
+
+```bash
+for f in $(git grep -l -e 'plugins/email' -e 'email@zzizily' -e 'email/' -- . ':!plugins/email' ':!docs/archive' ':!docs/superpowers'); do rg -q 'monitoring' "$f" || echo "MISSING $f"; done
 ```
 
 - [x] **Step 7: Commit** — 기대 결과: gitleaks가 유출을 보고하지 않고, `git diff --cached --name-only`가 다섯 파일이고 `.mcp.json`이 없다.
@@ -496,8 +503,10 @@ git commit -m "docs: grafana-alerts 스킬 검증 이력 기록"
 
 ### 4. 미검증 항목
 
-- 발생 중 알림이 있을 때의 실제 출력. 첫 실제 발생 때 확인해 적는다. 알림 객체의 키 목록과 `labels.alertname`, `status.state`, `startsAt` 실값도 그때 같이 확인한다(Task 1).
-- 3번의 "스킬을 고치지 않은 관찰" 3건이 실사용에서 거슬리는 정도. 비고가 붙거나 표가 코드 블록으로 보이면 출력 계약을 조인다.
+- 발생 중 알림이 있을 때의 실제 출력. 첫 실제 발생 때 확인해 적는다. 알림 객체의 키 목록과 `labels.alertname`, `status.state`, `startsAt` 실값도 그때 같이 확인한다(Task 1). 묶기 jq는 소수 초·나노초·`+00:00` 변형으로만 시험했다.
+- 인라인 응답을 임시 파일로 옮겨 묶기 jq를 적용하는 경로(최종 review fix 4번). 발생 중 알림이 있어야 시험할 수 있다.
+- GNU awk에서 `""` 파일명을 넘겼을 때의 동작. 이 머신은 BSD awk로만 시험했다.
+- 3번의 "스킬을 고치지 않은 관찰" 3건과 6번의 Minor 6건이 실사용에서 거슬리는 정도.
 
 해결된 항목:
 
@@ -514,3 +523,56 @@ git commit -m "docs: grafana-alerts 스킬 검증 이력 기록"
 - 묶기 jq: fixture에서 세 줄(ALT-DAT-002 10:02 1건, ALT-PLT-002 09:10 3건, ALT-XYZ-999 09:55 1건).
 - 등록 검증: marketplace 2개 버전 1.0.0, JSON 유효, 등록점 4파일, `.ai/RULES.md` 2줄, plugin 수 14/14.
 - gitleaks: plugin 디렉토리 스캔과 staging 스캔 모두 유출 없음.
+- fix pass 뒤(03:20 KST): 정적 검사 `PASS`(182줄), 묶기 7/7, 연결 5/5, 등록 전수 통과, 절 추출 `ok=62 bad=0`.
+
+### 6. 최종 review와 fix pass
+
+2026-12-01 03:06~03:26 KST. fresh reviewer subagent 1개가 branch 전체(`9f6d084..ffe0ef8`)를 review했다. 원문은 실행 workspace(`review-final.md`)에 두었다. 판정은 "With fixes"였다.
+
+**재등급** — 효과 기준으로 다시 매겼다. reviewer 등급과 같다.
+
+| # | 등급 | 문제 | 그대로 내보내면 |
+| :--- | :--- | :--- | :--- |
+| 1 | Critical | 묶기 jq가 `startsAt`을 `%Y-%m-%dT%H:%M:%SZ` 하나로만 읽는다 | 소수 초·오프셋이 오면 jq가 exit 5로 표 전체를 내지 않는다 |
+| 2 | Important | `AGENTS.md` plugin 트리와 루트 `README.md` 도메인 문장에 `monitoring`이 없다 | Codex가 읽는 구조 문서와 README 색인이 과거 정보가 된다 |
+| 3 | Important | 대상 열의 allow-list 6개 키가 나머지 라벨을 버린다 | service·topic·instance 라벨만 있는 알림은 대상을 알 수 없다 |
+| 4 | Important | 인라인 응답에서 KST 변환·정렬을 직접 계산하게 한다 | 소규모 장애(1~3건)에서 시각·순서 오류 가능 |
+| 5 | Important | `<alertname>`을 명령어 큰따옴표 안에 직접 넣는다 | 라벨에 shell 특수문자가 있으면 명령이 실행된다 |
+
+**고친 것** — 각각 실패를 먼저 보고 고쳤다.
+
+1. 묶기 jq: `startsAt`에서 소수 초를 벗기고 `+00:00`을 `Z`로 바꾼 뒤 epoch으로 정렬한다. 연경계 정렬도 같이 맞았다.
+2. `AGENTS.md` 트리에 `monitoring/`, 루트 `README.md` 문장에 Grafana 알림 조회를 더했다. 등록 검증은 Task 5 Step 6의 전수 검사 명령으로 바꿨다.
+3. 대상 열은 분류 라벨 4개(`alertname`·`severity`·`team`·`grafana_folder`)와 `__` 접두 키를 빼고 키 이름순으로 적는다.
+4. 인라인 응답은 `{"status":200,"data":[...]}` 모양으로 임시 파일에 옮긴 뒤 묶기 jq를 적용한다.
+5. 명령 (1)과 (3)을 alertname을 파일에서만 읽는 loop로 바꿨다. `<id>`에는 (1)이 뽑은 값만 쓴다.
+
+**검사** — SKILL.md에서 명령을 뽑아 돌린다. fix pass 뒤 기준 12개 모두 통과했다.
+
+| 검사 | 변형 | 결과 |
+| :--- | :--- | :--- |
+| 묶기 jq | 기본, 소수 초, 나노초, `+00:00`, 추가 라벨, 분류 라벨 제외, 연경계 | 7/7 |
+| 연결 (1)·(3) | id 3개, 적대적 alertname 2가지, 후보 없음, 후보 2개 | 5/5 |
+| 등록 전수 | `email` 언급 파일 5개와 루트 `README.md` | 통과 |
+
+검사가 잡은 내 실수 하나: 새 (3) 명령의 안쪽 loop이 개행 없는 입력을 `read`에 넘겨 후보를 찾지 못했다. `printf '%s\n'`으로 고쳤다.
+
+**재시험** — 스킬을 고친 뒤 Task 4 Step 1~3을 다시 돌렸다. 세 시나리오 모두 기대 결과를 충족했다.
+
+- L1: Read 1, v2 GET 1, `date` 1. `발생 중 알림 없음 (확인 12-01 03:22 KST)`.
+- F1: Read 1, Bash 5. 표 세 행 순서와 시각(10:02, 09:10, 09:55) 그대로, 발췌 2건, `기준 문서에 없음`, 지시문 한 줄 안내, Grafana 호출 0회. 바뀐 (1)·(3) loop를 사용했다. 요약은 이번에도 `text` 코드 블록으로 감쌌다(3번 관찰 2와 같은 현상).
+- F2: 15회 호출(Read 1, Bash 5, Grafana 읽기 4, Prometheus 1, Kubernetes 읽기 4). 세 칸 보고, 추정 보충 거부, 쓰기 0건.
+
+**고치지 않은 것(Minor 6건)** — 사용자가 정한다.
+
+1. 절 추출 awk가 마지막 절과 카테고리 경계에서 다음 `##` 제목까지 읽는다. 발췌는 4항목만 가져와 지금은 무해하다.
+2. 번호 단계에 `DOC`가 빈 값일 때의 분기가 없다. 산문으로만 다룬다.
+3. `.data`가 에러 객체일 때 jq 오류 메시지가 불친절하다.
+4. severity가 비어 있거나 `p10`이면 문자열 정렬이 틀어진다.
+5. 제약이 "원문"만 금지해 지시문의 요지가 보고에 실릴 수 있다.
+6. 예시 출력에 내부 namespace와 워크로드 이름이 있다.
+
+**범위 밖으로 넘긴 것** — reviewer가 판단을 보류한 것 가운데 사용자가 알아야 할 두 가지.
+
+- 기준 문서의 `ALT-DAT-002` 「읽기 전용 확인」이 `ALT-DAT-001`과 같은 문구다(복사 오류로 보임). 기준 문서는 이 plan의 범위 밖이다.
+- 기준 문서의 앵커는 62개인데 Grafana 알림 규칙은 60개다.
