@@ -13,6 +13,10 @@ This document serves as the Single Source of Truth (SSoT) for all runtime AI age
 
 - **GitHub Releases**: Use the release date in `Asia/Seoul` formatted as `YYYY.MM.DD` for both the repository Git tag and the GitHub Release title, exactly (e.g. `2026.12.01`). Keep plugin-specific SemVer in plugin metadata and release notes. Before publishing, verify that the tag and title match the date exactly.
 - **SemVer**: Follow Semantic Versioning per plugin. All plugin manifests (`.claude-plugin/marketplace.json`, `.agents/plugins/marketplace.json`, `plugins/*/.claude-plugin/`, `plugins/*/.codex-plugin/`, `plugins/*/plugin.json`) and catalog tables must stay in sync. `plugins/*/plugin.json` is a symlink to `.claude-plugin/plugin.json` — edit the real file only.
+- **신규 plugin 등록점**: manifest 2개와 symlink `plugin.json`, marketplace 2개, `docs/okf/reference/plugins.md`(행과 버전 정책 문구), `docs/okf/how-to/install-plugins.md`(런타임 3곳), plugin `README.md`, 이 파일의 분류 원칙과 후발 plugin 문구, `AGENTS.md` 구조 트리, 루트 `README.md` 도메인 문장. 누락은 기존 plugin 문자열을 저장소 전체에서 찾아 확인한다. 출력이 없으면 통과다.
+  ```bash
+  for f in $(git grep -l -e 'plugins/email' -e 'email@zzizily' -e 'email/' -- . ':!plugins/email' ':!docs/archive' ':!docs/superpowers'); do git grep -q '<new-plugin>' -- "$f" || echo "MISSING $f"; done
+  ```
 - **Local-only plugins**: Not registered in `marketplace.json`. Never add them to public catalog tables.
 - **Conventional Commits**: Commit tag in English (e.g. `feat`, `fix`, `docs`, `chore`), commit message in Korean.
 
@@ -26,8 +30,16 @@ This document serves as the Single Source of Truth (SSoT) for all runtime AI age
    description: <one-line summary>  # 1-1024 chars: purpose, when to use, keywords
    ---
    ```
-   Keep the body under 500 lines; move details to `references/`, executable code to `scripts/`, templates/data to `assets/`. Validate that `name` matches the parent directory name and the format rules above.
+   Keep the body under 500 lines; move details to `references/`, executable code to `scripts/`, templates/data to `assets/`. Validate that `name` matches the parent directory name and the format rules above. 아래 명령으로 확인한다. 출력이 없으면 통과다.
+   ```bash
+   for f in plugins/*/skills/*/SKILL.md; do d=$(basename "$(dirname "$f")"); n=$(awk '/^---$/{c++;next} c==1&&/^name:/{sub(/^name: */,"");print;exit}' "$f"); dl=$(awk '/^---$/{c++;next} c==1&&/^description:/{sub(/^description: */,"");print length($0);exit}' "$f"); end=$(awk 'NR>1&&/^---$/{print NR;exit}' "$f"); body=$(( $(wc -l < "$f") - ${end:-0} )); if [ "$n" != "$d" ] || [ "${dl:-9999}" -gt 1024 ] || [ "$body" -ge 500 ]; then echo "FAIL $f name=$n desc_len=$dl body_lines=$body"; fi; done
+   ```
 3. **No Hardcoded Secrets/Paths**: Never commit credentials, personal absolute paths, or unverified environment configurations.
+
+## Development & Verification
+
+- 플러그인에는 빌드·테스트 과정이 없다. `SKILL.md`를 직접 편집해 commit한다.
+- `scripts/`를 동봉한 스킬은 commit 전에 구문 검증을 돈다. Python은 `python3 -m py_compile <file>`, shell은 `bash -n <file>`. PowerShell script는 검증 수단이 없다.
 
 ## 분류 원칙
 

@@ -16,6 +16,8 @@ This file provides guidance to OpenAI Codex CLI when working with code in this r
 
 ```
 .
+├── .ai/
+│   └── RULES.md             # 모든 runtime 공통 rule (SSoT)
 ├── .claude-plugin/
 │   └── marketplace.json     # Claude용 도메인 플러그인 마켓플레이스
 ├── .agents/plugins/
@@ -32,18 +34,13 @@ This file provides guidance to OpenAI Codex CLI when working with code in this r
     ├── rules/               # 에이전트 지침 관리
     ├── docs/                # README 및 문서 관리
     ├── review/              # 교차 검증
-    ├── dev/                 # 빌드/배포
+    ├── dev/                 # OSS 라이선스·OpenAPI·SQLite-D1 복제
     ├── jmeter/              # 부하 테스트
-    ├── kisa/                # KISA 서버 취약점 점검
+    ├── kisa/                # KISA 서버·웹·AI·DB 취약점 점검
     ├── email/               # hiworks 메일 수신·조회·발송
     └── monitoring/          # Grafana 알림 조회·읽기 전용 조사
 ```
 
 ## 개발 명령
 
-플러그인 자체는 빌드/테스트 과정이 없음. Skill 파일(SKILL.md)을 직접 편집 후 커밋.
-`scripts/`를 동봉한 스킬(email 등)은 커밋 전 구문 검증 실행 (예: `python3 -m py_compile`).
-
-새 Skill 추가 시:
-1. `plugins/<domain-name>/skills/<skill-name>/SKILL.md` 생성
-2. Claude/Codex plugin manifest와 양쪽 marketplace 메타데이터 확인 및 동기화
+빌드·테스트 과정, 구문 검증, `SKILL.md` 규격 검사, 신규 plugin 등록점은 `.ai/RULES.md`의 Development & Verification와 Versioning & Commit Convention 항을 따른다.
