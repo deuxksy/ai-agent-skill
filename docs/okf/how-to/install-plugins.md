@@ -24,6 +24,7 @@ claude plugin install dev@zzizily
 claude plugin install jmeter@zzizily
 claude plugin install kisa@zzizily
 claude plugin install email@zzizily
+claude plugin install monitoring@zzizily
 ```
 
 **사용 방법:**
@@ -58,6 +59,7 @@ codex plugin add dev@zzizily
 codex plugin add jmeter@zzizily
 codex plugin add kisa@zzizily
 codex plugin add email@zzizily
+codex plugin add monitoring@zzizily
 ```
 
 ## 3. AGY Mode (`agy` / Antigravity)
@@ -80,6 +82,7 @@ agy plugin install ./ai-agent-skill/plugins/dev
 agy plugin install ./ai-agent-skill/plugins/jmeter
 agy plugin install ./ai-agent-skill/plugins/kisa
 agy plugin install ./ai-agent-skill/plugins/email
+agy plugin install ./ai-agent-skill/plugins/monitoring
 
 # 2) 또는 claude/gemini에 이미 설치된 플러그인 import
 agy plugin import claude

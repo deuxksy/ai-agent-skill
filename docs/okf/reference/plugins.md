@@ -3,7 +3,7 @@
 ## 플러그인 메타 & 버전 정책
 
 - **마켓플레이스 저장소**: `deuxksy/ai-agent-skill`
-- **플러그인 버전**: 플러그인별 독립 SemVer (v2.0.0 epoch, 후발 신규 플러그인 `kisa`·`email`은 1.x로 시작) — `.claude-plugin/marketplace.json`이 Source of Truth
+- **플러그인 버전**: 플러그인별 독립 SemVer (v2.0.0 epoch, 후발 신규 플러그인 `kisa`·`email`·`monitoring`은 1.x로 시작) — `.claude-plugin/marketplace.json`이 Source of Truth
 
 ## 플러그인 목록
 
@@ -22,3 +22,4 @@
 | [jmeter](../../../plugins/jmeter/README.md) | JMeter 스트레스 테스트: JMX 린트, 원격 배포·기동, 실행·knee 탐색, 수집·리포트 | 2.0.0 | `lint`, `deploy`, `run`, `knee`, `collect`, `report`, `bottleneck` | `jmeter@zzizily` |
 | [kisa](../../../plugins/kisa/README.md) | KISA·KECO 체크리스트 기반 서버·웹·AI·DB 취약점 점검 절차 | 1.2.1 | `linux`, `web`, `ai`, `db` | `kisa@zzizily` |
 | [email](../../../plugins/email/README.md) | hiworks 메일 수신·조회·승인 발송 절차 | 1.2.1 | `hiworks` | `email@zzizily` |
+| [monitoring](../../../plugins/monitoring/README.md) | Grafana 발생 중 알림 조회 및 기준 문서 연결 조사 | 1.0.0 | `grafana-alerts` | `monitoring@zzizily` |

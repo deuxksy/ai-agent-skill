@@ -82,6 +82,12 @@
       "source": "./plugins/email",
       "description": "hiworks mail on-demand POP3 fetch, Maildir browse, and approval-gated SMTP send skills",
       "version": "1.2.1"
+    },
+    {
+      "name": "monitoring",
+      "source": "./plugins/monitoring",
+      "description": "Grafana active alert polling, alert-to-reference lookup, and read-only investigation skills",
+      "version": "1.0.0"
     }
   ]
 }
