@@ -35,7 +35,8 @@ This file provides guidance to OpenAI Codex CLI when working with code in this r
     ├── dev/                 # 빌드/배포
     ├── jmeter/              # 부하 테스트
     ├── kisa/                # KISA 서버 취약점 점검
-    └── email/               # hiworks 메일 수신·조회·발송
+    ├── email/               # hiworks 메일 수신·조회·발송
+    └── monitoring/          # Grafana 알림 조회·읽기 전용 조사
 ```
 
 ## 개발 명령
