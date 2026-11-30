@@ -7,6 +7,7 @@ zzizily는 Claude Code, Codex, Antigravity(Gemini) 등 멀티 Agent 런타임을
 - [설치 및 사용 가이드](./docs/okf/how-to/install-plugins.md)
 - [플러그인 카탈로그](./docs/okf/reference/plugins.md)
 - [문서 허브](./docs/README.md)
+- [OKF 문서 인덱스](./docs/okf/README.md)
 
 ## License
 

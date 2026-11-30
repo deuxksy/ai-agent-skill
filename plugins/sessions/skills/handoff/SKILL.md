@@ -71,7 +71,7 @@ trigger: manual(handoff)
 <gotcha, 결정 사유, 취향 — 없으면 섹션 생략>
 
 ## TODO 스냅샷
-<현재 TaskList 상태 요약 — pickup이 task 재구성에 사용>
+<현재 런타임의 작업 목록 또는 대화에서 추적 중인 작업 상태 요약 — pickup이 작업 복원에 사용>
 ```
 
 ### 4. 안전한 저장 순서

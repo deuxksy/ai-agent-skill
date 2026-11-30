@@ -87,3 +87,9 @@ agy plugin import claude
 # 설치된 플러그인 확인
 agy plugin list
 ```
+
+## 프로젝트 간 세션 이어받기
+
+Claude Code, Codex, Antigravity에서 `sessions`를 설치하면 같은 handoff 파일을 이어서 사용할 수 있습니다. 현재 작업을 저장할 때는 `sessions:handoff` 스킬을 호출하고, 새 세션에서는 `sessions:pickup` 스킬을 선택합니다.
+
+Pickup은 전체 프로젝트의 최신 세션 5개를 표시합니다. 그 아래에 `api(12) · web(8) · tools(3)`처럼 프로젝트별 저장 개수가 표시됩니다. `더 보기`로 다음 5개를 펼치거나 프로젝트명을 말해 목록을 좁힌 뒤, 항목을 선택하고 복원을 승인합니다.

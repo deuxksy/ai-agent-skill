@@ -20,7 +20,7 @@ This file provides guidance to OpenAI Codex CLI when working with code in this r
 │   └── marketplace.json     # Claude용 도메인 플러그인 마켓플레이스
 ├── .agents/plugins/
 │   └── marketplace.json     # Codex용 도메인 플러그인 마켓플레이스
-├── agents/                  # AI 에이전트 지침 및 어댑터
+├── agents/verify.md         # Claude Code 교차 검증 어댑터
 ├── docs/                    # 프로젝트 문서 (OKF 허브·superpowers specs·archive)
 └── plugins/
     ├── security/            # 코드/시스템 보안 감사
