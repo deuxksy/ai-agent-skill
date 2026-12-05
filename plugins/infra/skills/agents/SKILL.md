@@ -36,12 +36,7 @@ cat /etc/os-release 2>/dev/null | grep ^ID=
 
 ### AI Agents
 
-#### pnpm
-
-| 패키지 | CLI 명령 |
-| :--- | :--- |
-| `oh-my-claude-sisyphus` | `omc`, `oh-my-claudecode` |
-| `oh-my-codex` | `omx` |
+> `omc`(oh-my-claude-sisyphus)·`omx`(oh-my-codex)는 미사용 — 설치·업그레이드 대상 아님.
 
 > `codex`는 macOS에서 brew cask(`codex`) 권장 — pnpm `minimumReleaseAge`로 최신 설치가 지연됨. 아래 Brew Cask AI Agents 섹션 참조. 타 OS는 `@openai/codex` pnpm 패키지.
 
@@ -105,8 +100,7 @@ pnpm, uv가 있어야 함. 없으면 `/infra:packages`의 Prerequisites 섹션�
 
 ```bash
 # @latest 지정 필수: 미지정 시 설치 시점 버전이 lockfile에 고정되어 최신으로 갱신 안 됨
-# AI Agents — macOS는 codex를 brew cask로 설치 (아래 Brew Cask AI Agents). pnpm은 타 OS만.
-pnpm add -g oh-my-claude-sisyphus@latest oh-my-codex@latest
+# codex — macOS는 brew cask로 설치 (아래 Brew Cask AI Agents). pnpm은 타 OS만.
 # codex (macOS 제외 — macOS는 brew cask)
 [ "$(uname -s)" != "Darwin" ] && pnpm add -g @openai/codex@latest
 
@@ -161,8 +155,6 @@ nix profile install nixpkgs#antigravity-cli
 ```bash
 # pnpm - AI Agents
 codex --version
-omc --version
-omx --version
 
 # Brew Cask AI Agents (macOS)
 agy --version
@@ -228,8 +220,7 @@ pnpm, uv가 있어야 함. 없으면 `/infra:packages`의 Prerequisites 섹션�
 #### pnpm (전 OS)
 
 ```bash
-# AI Agents — macOS는 codex를 brew cask로 업그레이드 (아래 Brew Cask). pnpm은 타 OS만.
-pnpm update -g --latest oh-my-claude-sisyphus oh-my-codex
+# codex — macOS는 brew cask로 업그레이드 (아래 Brew Cask). pnpm은 타 OS만.
 # codex (macOS 제외 — minimumReleaseAge 주의)
 [ "$(uname -s)" != "Darwin" ] && pnpm update -g --latest @openai/codex
 
@@ -296,6 +287,7 @@ nix profile upgrade '.*antigravity-cli.*'
 
 - **Prerequisites 위임**: pnpm/uv/mise 설치·시스템 패키지는 `/infra:packages` 담당. 이 스킬은 실행 전 존재 여부만 확인
 - **LSP 위임**: LSP server 설치·업그레이드·검증은 `/infra:lsp` 담당. 이 스킬은 AI 에이전트·MCP만
+- **omc·omx 미사용**: `oh-my-claude-sisyphus`(`omc`)·`oh-my-codex`(`omx`)는 설치·업그레이드하지 않음. 없어도 MISSING으로 리포트하지 않음
 - **멱등성** (install): 이미 설치된 패키지는 스킵
 - **dry-run 먼저** (upgrade): 버전 수집 → 사용자 확인 → 실행
 - **에러 중단하지 않음**: 실패한 패키지는 리포트에 명시하고 계속 진행
