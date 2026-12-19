@@ -110,6 +110,28 @@ class SyncTests(unittest.TestCase):
             sync.d1.replace("test", source, target)
         command.assert_called_once()
 
+    def test_remote_creates_parents_before_children(self):
+        source, target = self.root / "source.sql", self.root / "target.sql"
+        # Parent names resolve case-insensitively, as in replacement_drops.
+        with sqlite3.connect(self.local) as db:
+            db.executescript("""
+                CREATE TABLE a_child (parent INTEGER REFERENCES Z_PARENT(id));
+                CREATE TABLE z_parent (id INTEGER PRIMARY KEY);
+                INSERT INTO z_parent VALUES (1);
+                INSERT INTO a_child VALUES (1);
+            """)
+        sync.snapshot_local(self.local, source)
+        sync.snapshot_local(self.remote, target)
+        payload = []
+
+        def capture(operation, database, argument):
+            payload.append(Path(argument.removeprefix("--file=")).read_text())
+
+        with patch.object(sync.d1, "command", side_effect=capture) as command:
+            sync.d1.replace("test", source, target)
+        command.assert_called_once()
+        self.assertLess(payload[0].index('INSERT INTO "z_parent"'), payload[0].index('INSERT INTO "a_child"'))
+
     def test_wrangler_import_reuses_cli_approval(self):
         with patch.object(sync.d1.subprocess, "run") as run:
             run.return_value.returncode = 0

@@ -63,7 +63,7 @@
       "name": "dev",
       "source": "./plugins/dev",
       "description": "OSS license inventory, OpenAPI updates, and SQLite–D1 replication",
-      "version": "3.0.0"
+      "version": "3.0.1"
     },
     {
       "name": "jmeter",

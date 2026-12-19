@@ -43,6 +43,32 @@ def inspect(db: sqlite3.Connection, sql: Path) -> Snapshot:
     return Snapshot(schema, counts, fingerprint, content.hexdigest())
 
 
+def dump(db: sqlite3.Connection) -> list[str]:
+    ddl = {name: f"{sql};" for name, sql in db.execute(
+        "SELECT name, sql FROM sqlite_schema WHERE type='table' AND name NOT GLOB 'sqlite_*'")}
+    blocks = {name: [] for name in ddl}
+    canonical = {name.lower(): name for name in ddl}
+    tail = []
+    for statement in db.iterdump():
+        if statement.startswith('INSERT INTO "'):
+            name = statement[13:statement.index('"', 13)].replace('""', '"')
+            if name in blocks:
+                blocks[name].append(statement)
+                continue
+        if statement not in ("BEGIN TRANSACTION;", "COMMIT;", *ddl.values()):
+            tail.append(statement)
+    # D1 checks foreign keys whenever it commits a batch, so parents go first.
+    ordered = ["BEGIN TRANSACTION;"]
+    while blocks:
+        ready = sorted(name for name in blocks if not {
+            canonical.get(row[2].lower())
+            for row in db.execute(f"PRAGMA foreign_key_list({d1.identifier(name)})")} & blocks.keys())
+        # Deferred foreign keys can permit cycles. The SQLite preflight checks the result.
+        for name in ready or [min(blocks)]:
+            ordered += [ddl[name], *blocks.pop(name)]
+    return [*ordered, *tail, "COMMIT;"]
+
+
 def snapshot_local(path: Path, destination: Path) -> Snapshot:
     if not path.is_file():
         raise FileNotFoundError(path)
@@ -50,7 +76,7 @@ def snapshot_local(path: Path, destination: Path) -> Snapshot:
         with closing(sqlite3.connect(":memory:")) as copy:
             source.backup(copy)
             with destination.open("w", encoding="utf-8") as handle:
-                for statement in copy.iterdump():
+                for statement in dump(copy):
                     handle.write(statement + "\n")
             snapshot = inspect(copy, destination)
             exported = inspect_sql(destination)
