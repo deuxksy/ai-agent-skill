@@ -1,15 +1,15 @@
 {
   "name": "dev",
-  "description": "개발 보조 스킬 — 오픈소스 라이선스 인벤토리, OpenAPI 스펙 갱신, SQLite–D1 복제",
-  "version": "3.0.1",
+  "description": "개발 보조 스킬 — 오픈소스 라이선스 인벤토리, OpenAPI 스펙 갱신, SQLite–D1 복제, mise 설정",
+  "version": "3.1.0",
   "author": {
     "name": "Crong"
   },
   "skills": "./skills/",
   "interface": {
     "displayName": "Dev",
-    "shortDescription": "라이선스·OpenAPI·SQLite–D1",
-    "longDescription": "산출물 기준 오픈소스 라이선스 인벤토리, OpenAPI 스펙 갱신과 SQLite–D1 복제 스킬을 제공합니다.",
+    "shortDescription": "라이선스·OpenAPI·SQLite–D1·mise",
+    "longDescription": "산출물 기준 오픈소스 라이선스 인벤토리, OpenAPI 스펙 갱신, SQLite–D1 복제, mise 설정 스킬을 제공합니다.",
     "developerName": "Crong",
     "category": "Development",
     "capabilities": ["Write"],

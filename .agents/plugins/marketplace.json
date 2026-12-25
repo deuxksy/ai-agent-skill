@@ -135,8 +135,8 @@
       "source": {
         "source": "local",
         "path": "./plugins/dev",
-        "description": "OSS license inventory, OpenAPI updates, and SQLite–D1 replication",
-        "version": "3.0.1"
+        "description": "OSS license inventory, OpenAPI updates, SQLite–D1 replication, and mise configuration",
+        "version": "3.1.0"
       },
       "policy": {
         "installation": "AVAILABLE",
