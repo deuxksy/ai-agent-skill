@@ -24,7 +24,9 @@ git clone https://github.com/deuxksy/ai-agent-skill
 ln -s "$PWD/ai-agent-skill/plugins/git/skills/commit" ~/.config/opencode/skills/commit
 ```
 
-Codex와 Antigravity 설치 방법, 전체 플러그인 목록은 [설치 및 사용 가이드](./docs/okf/how-to/install-plugins.md)를 따른다.
+자세한 설치 방법(플러그인 전체 심링크 등)은 [설치 및 사용 가이드](./docs/okf/how-to/install-plugins.md#4-opencode-mode-opencode)를 따른다.
+
+Codex와 Antigravity 설치 방법, 전체 플러그인 목록도 [설치 및 사용 가이드](./docs/okf/how-to/install-plugins.md)를 따른다.
 
 ## 문서
 
