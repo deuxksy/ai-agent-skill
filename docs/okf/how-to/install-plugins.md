@@ -1,6 +1,6 @@
 # 설치 및 사용 가이드 (Quick Start)
 
-런타임 환경(`claude`, `code`, `agy`)별 플러그인 및 스킬 설치 방법입니다.
+런타임 환경(`claude`, `code`, `opencode`, `agy`)별 플러그인 및 스킬 설치 방법입니다.
 
 ## 1. Claude Mode (`claude`)
 
@@ -91,8 +91,30 @@ agy plugin import claude
 agy plugin list
 ```
 
+## 4. OpenCode Mode (`opencode`)
+
+OpenCode는 마켓플레이스를 지원하지 않고, `~/.config/opencode/skills/`에서 스킬을 로드한다. 저장소를 클론한 뒤 필요한 스킬만 심링크로 등록한다.
+
+```bash
+# 1) 저장소 클론 (최초 1회)
+git clone https://github.com/deuxksy/ai-agent-skill
+
+# 2) 필요한 스킬만 골라 전역 skills 디렉토리에 심링크
+#    (플러그인 <도메인>/skills/<스킬> 구조 그대로 1:1 매핑)
+ln -s "$PWD/ai-agent-skill/plugins/git/skills/commit" ~/.config/opencode/skills/commit
+ln -s "$PWD/ai-agent-skill/plugins/git/skills/commit-push" ~/.config/opencode/skills/commit-push
+ln -s "$PWD/ai-agent-skill/plugins/security/skills/code-audit" ~/.config/opencode/skills/code-audit
+
+# 3) 또는 플러그인 전체 스킬을 한 번에 심링크
+for d in ai-agent-skill/plugins/git/skills/*/; do
+  ln -s "$PWD/$d" ~/.config/opencode/skills/"$(basename "$d")"
+done
+```
+
+심링크 방식이라 저장소의 스킬 변경이 그대로 반영된다. 설정 디렉토리는 실시간 감시되므로 재시작 없이 바로 사용할 수 있고, `@commit`처럼 스킬 ID로 직접 호출할 수도 있다.
+
 ## 프로젝트 간 세션 이어받기
 
-Claude Code, Codex, Antigravity에서 `sessions`를 설치하면 같은 handoff 파일을 이어서 사용할 수 있습니다. 현재 작업을 저장할 때는 `sessions:handoff` 스킬을 호출하고, 새 세션에서는 `sessions:pickup` 스킬을 선택합니다.
+Claude Code, Codex, OpenCode, Antigravity에서 `sessions`를 설치하면 같은 handoff 파일을 이어서 사용할 수 있습니다. 현재 작업을 저장할 때는 `sessions:handoff` 스킬을 호출하고, 새 세션에서는 `sessions:pickup` 스킬을 선택합니다.
 
 Pickup은 전체 프로젝트의 최신 세션 5개를 표시합니다. 그 아래에 `api(12) · web(8) · tools(3)`처럼 프로젝트별 저장 개수가 표시됩니다. `더 보기`로 다음 5개를 펼치거나 프로젝트명을 말해 목록을 좁힌 뒤, 항목을 선택하고 복원을 승인합니다.
